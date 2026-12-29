@@ -1,0 +1,67 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{--noche:#231b4d;--coral:#ff6b57;--mango:#ffb627;--agua:#19c3b1;--leche:#fff8ee}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+body{margin:0;background:var(--noche);color:var(--leche);font:18px/1.4 ui-rounded,-apple-system,sans-serif;
+padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 90px)}
+body.pesado{--noche:#14233b;--coral:#c98b84;--mango:#c9b184;--agua:#7fb0ab}
+h1{font-size:30px;line-height:1.15;margin:14px 0 20px}
+button{font:700 19px ui-rounded,-apple-system,sans-serif;border:0;border-radius:18px;padding:17px;width:100%;margin:0 0 12px;background:var(--agua);color:#17113a}
+button.c{background:var(--coral)}button.m{background:var(--mango)}
+#bro{width:140px;height:125px;margin:0 auto;background:var(--mango);border-radius:52% 48% 40% 42%;position:relative;transition:transform .2s}
+#bro:active{transform:scale(1.12,.85)}
+#bro i{position:absolute;top:44px;width:15px;height:20px;border-radius:50%;background:#17113a;left:38px}
+#bro i+i{left:88px}#bro b{position:absolute;left:47px;top:76px;width:46px;height:23px;border-radius:0 0 46px 46px;background:#17113a}
+.pesado #bro b{height:6px;top:82px;border-radius:6px}
+#rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+#rejilla button{aspect-ratio:1;border-radius:50%;padding:0;margin:0}
+#rejilla .x{opacity:.18;transform:scale(.8)}
+#plato{width:240px;height:240px;border-radius:50%;margin:20px auto;background:var(--leche);border:22px double var(--agua);transition:transform .25s,opacity .25s}
+#plato.roto{transform:rotate(40deg) scale(1.5);opacity:0}
+textarea{width:100%;height:170px;border-radius:18px;border:0;padding:16px;font:18px ui-rounded,sans-serif;background:var(--leche);color:#17113a;margin-bottom:12px;-webkit-user-select:text;user-select:text;transition:transform .9s,opacity .9s}
+textarea.fuera{transform:translateY(300px) scaleX(.05) rotate(8deg);opacity:0}
+#ayuda{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:auto;padding:12px 18px;margin:0;background:var(--leche)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main id="p"></main><button id="ayuda">Necesito ayuda</button>
+<script>
+const P=document.getElementById('p'),T=window.__TAURI__;
+const llamar=(c,a)=>T?T.core.invoke(c,a):Promise.resolve([0,'Toma agua.']);
+const vibra=(s='light')=>T&&T.core.invoke('plugin:haptics|impact_feedback',{style:s}).catch(()=>{});
+const abrir=url=>T?T.core.invoke('plugin:opener|open_url',{url}):window.open(url);
+function el(tag,txt,fn,cl){const e=document.createElement(tag);if(txt)e.textContent=txt;if(fn)e.onclick=fn;if(cl)e.className=cl;P.append(e);return e}
+function vista(titulo){P.textContent='';scrollTo(0,0);el('h1',titulo)}
+const volver=()=>el('button','Volver',inicio);
+function cara(){const b=el('div');b.id='bro';b.innerHTML='<i></i><i></i><b></b>';b.onclick=()=>vibra('medium')}
+function inicio(){document.body.className='';P.textContent='';cara();
+ const h=new Date().getHours();
+ el('h1',h<12?'Klk. ¿Qué aguantas hoy?':h<19?'Dime, bro. ¿Qué aguantas?':'Se hizo de noche. ¿Qué aguantas?');
+ el('button','Nada',pesado);el('button','Algo suave',suave,'m');el('button','Quiero descargar',descargar,'c')}
+function pesado(){document.body.className='pesado';P.textContent='';cara();
+ el('h1','Tranqui. Hoy no hay que lograr nada.');
+ el('button','Explotar burbujas',burbujas);el('button','Escribirle a alguien',puente,'m');el('button','Volver',inicio)}
+function suave(){vista('Algo suave');el('button','No sé qué hacer',()=>plan());el('button','Una historia corta',()=>historia(0),'m');el('button','Burbujas',burbujas);volver()}
+function descargar(){vista('Sácalo');el('button','Romper platos',platos,'c');el('button','Escribirlo y triturarlo',triturar,'m');volver()}
+async function plan(ant=null){const[i,t]=await llamar('que_hago',{anterior:ant});vista(t);el('button','Otra cosa',()=>plan(i),'m');volver()}
+function burbujas(){vista('Explótalas');const g=el('div');g.id='rejilla';let q=40;
+ for(let i=0;i<q;i++){const b=document.createElement('button');b.className=['','c','m'][i%3];b.setAttribute('aria-label','burbuja');
+  b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.classList.add('x');vibra();if(!--q)setTimeout(burbujas,500)};g.append(b)}
+ el('p');volver()}
+function platos(){vista('Dale sin pena');let n=0;const c=el('p','Platos rotos: 0'),d=el('div');d.id='plato';
+ d.onclick=()=>{if(d.className)return;d.className='roto';vibra('heavy');c.textContent='Platos rotos: '+ ++n;setTimeout(()=>d.className='',450)};volver()}
+function triturar(){vista('Suéltalo. No se guarda.');const t=el('textarea');t.placeholder='Lo que me tiene harto es…';
+ el('button','Triturar',()=>{t.classList.add('fuera');vibra('heavy');setTimeout(()=>{t.value='';t.classList.remove('fuera')},1000)},'c');volver()}
+const H=[['Son las 2 a. m. y alguien toca tu puerta. Por la mirilla ves un chivo con corbata.',[['Abrir',1],['Preguntar quién es',2]]],
+['El chivo entra, se sienta y pide café. Trae un maletín.',[['Colar café',3],['Abrir el maletín',4]]],
+['«Cobros», dice el chivo. Tú no le debes a ningún chivo… que recuerdes.',[['Abrir',1],['Hacerte el dormido',4]]],
+['Se lo bebe, dice que le falta azúcar y te nombra gerente de su finca. Empiezas el lunes.',[]],
+['En el maletín hay 40 fotos tuyas durmiendo y una factura por «vigilancia». El chivo evita mirarte.',[]]];
+function historia(i){vista(H[i][0]);H[i][1].forEach(([t,n])=>el('button',t,()=>historia(n),'m'));if(!H[i][1].length)el('button','Otra vez',()=>historia(0),'m');volver()}
+function puente(){vista('Un mensaje sin explicaciones');
+ ['¿Estás? No quiero hablar de nada serio.','Cuéntame un chisme, que lo necesito.','¿Puedes llamarme un rato?'].forEach(m=>el('button',m,()=>abrir('https://wa.me/?text='+encodeURIComponent(m))));volver()}
+document.getElementById('ayuda').onclick=()=>{vista('No tienes que pasar esto solo');
+ el('p','Si estás en peligro o piensas hacerte daño, llama ahora y quédate con alguien.');
+ el('button','Emergencias: 911',()=>abrir('tel:911'),'c');el('button','Salud mental: 711',()=>abrir('tel:711'),'m');
+ el('button','Escribirle a alguien',puente);volver()};
+inicio();
+</script></body></html>
