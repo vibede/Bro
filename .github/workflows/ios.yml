@@ -1,0 +1,28 @@
+name: IPA sin firmar
+on: [push, workflow_dispatch]
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: rustup target add aarch64-apple-ios
+      - run: npm install
+      - run: npx tauri icon app-icon.png
+      - run: npx tauri ios init --ci
+        env: { APPLE_DEVELOPMENT_TEAM: FAKETEAM00 }
+      - name: Compilar sin firma
+        env: { APPLE_DEVELOPMENT_TEAM: FAKETEAM00 }
+        run: |
+          printf 'CODE_SIGNING_ALLOWED=NO\nCODE_SIGNING_REQUIRED=NO\nCODE_SIGN_IDENTITY=\n' > "$RUNNER_TEMP/sin-firma.xcconfig"
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/sin-firma.xcconfig"
+          # La exportación falla sin certificado; lo que sirve es el .app ya compilado
+          npx tauri ios build || echo "Se empaqueta a mano"
+      - name: Empaquetar IPA
+        run: |
+          APP=$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode" -type d -name "Bro.app" | head -n 1)
+          test -n "$APP" || { echo "No se generó Bro.app; revisa el paso anterior"; exit 1; }
+          mkdir Payload && cp -R "$APP" Payload/ && zip -qry Bro.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Bro-ipa, path: Bro.ipa }
